@@ -87,6 +87,7 @@ async def process_input_async(
     input_type: str,
     enable_indexing: bool = True,
     progress_callback=None,
+    credentials: Dict[str, Any] = None,
 ) -> Dict[str, Any]:
     """
     Process input asynchronously
@@ -96,6 +97,7 @@ async def process_input_async(
         input_type: Input type
         enable_indexing: Whether to enable indexing functionality
         progress_callback: Progress callback function
+        credentials: API keys and base URL
 
     Returns:
         Processing result
@@ -126,6 +128,7 @@ async def process_input_async(
                     logger,
                     progress_callback,
                     enable_indexing=enable_indexing,  # Pass indexing control parameter
+                    credentials=credentials,
                 )
             else:
                 # Use traditional multi-agent research pipeline for files/URLs
@@ -134,6 +137,7 @@ async def process_input_async(
                     logger,
                     progress_callback,
                     enable_indexing=enable_indexing,  # Pass indexing control parameter
+                    credentials=credentials,
                 )
 
             return {
@@ -373,7 +377,7 @@ def run_async_task_simple(coro):
 
 
 def handle_processing_workflow(
-    input_source: str, input_type: str, enable_indexing: bool = True
+    input_source: str, input_type: str, enable_indexing: bool = True, credentials: Dict[str, Any] = None
 ) -> Dict[str, Any]:
     """
     Main processing function for workflow
@@ -382,6 +386,7 @@ def handle_processing_workflow(
         input_source: Input source
         input_type: Input type
         enable_indexing: Whether to enable indexing functionality
+        credentials: API keys and base URL
 
     Returns:
         Processing result
@@ -602,9 +607,17 @@ def handle_start_processing_button(input_source: str, input_type: str):
     # Get indexing toggle status
     enable_indexing = st.session_state.get("enable_indexing", True)
 
+    # Get API keys from session state
+    credentials = {
+        "gemini_api_key": st.session_state.get("gemini_api_key"),
+        "anthropic_api_key": st.session_state.get("anthropic_api_key"),
+        "openai_api_key": st.session_state.get("openai_api_key"),
+        "openai_base_url": st.session_state.get("openai_base_url"),
+    }
+
     try:
         # Process workflow
-        result = handle_processing_workflow(input_source, input_type, enable_indexing)
+        result = handle_processing_workflow(input_source, input_type, enable_indexing, credentials)
 
         # Display result status
         if result["status"] == "success":

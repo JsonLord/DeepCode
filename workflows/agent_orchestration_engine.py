@@ -182,13 +182,14 @@ def extract_clean_json(llm_output: str) -> str:
     return llm_output
 
 
-async def run_research_analyzer(prompt_text: str, logger) -> str:
+async def run_research_analyzer(prompt_text: str, logger, credentials: Dict[str, Any] = None) -> str:
     """
     Run the research analysis workflow using ResearchAnalyzerAgent.
 
     Args:
         prompt_text: Input prompt text containing research information
         logger: Logger instance for logging information
+        credentials: API keys and base URL
 
     Returns:
         str: Analysis result from the agent
@@ -222,7 +223,16 @@ async def run_research_analyzer(prompt_text: str, logger) -> str:
                 print(f"Failed to list tools: {e}")
 
             try:
-                analyzer = await analyzer_agent.attach_llm(get_preferred_llm_class())
+                llm_class = get_preferred_llm_class(credentials=credentials)
+                llm_kwargs = {}
+                if llm_class.__name__ == "GeminiAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("gemini_api_key")
+                elif llm_class.__name__ == "AnthropicAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("anthropic_api_key")
+                elif llm_class.__name__ == "OpenAIAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("openai_api_key")
+                    llm_kwargs["base_url"] = credentials.get("openai_base_url")
+                analyzer = await analyzer_agent.attach_llm(llm_class(**llm_kwargs))
                 print("✅ LLM attached successfully")
             except Exception as e:
                 print(f"❌ Failed to attach LLM: {e}")
@@ -293,13 +303,14 @@ async def run_research_analyzer(prompt_text: str, logger) -> str:
         raise
 
 
-async def run_resource_processor(analysis_result: str, logger) -> str:
+async def run_resource_processor(analysis_result: str, logger, credentials: Dict[str, Any] = None) -> str:
     """
     Run the resource processing workflow using ResourceProcessorAgent.
 
     Args:
         analysis_result: Result from the research analyzer
         logger: Logger instance for logging information
+        credentials: API keys and base URL
 
     Returns:
         str: Processing result from the agent
@@ -318,7 +329,16 @@ async def run_resource_processor(analysis_result: str, logger) -> str:
             tools.model_dump() if hasattr(tools, "model_dump") else str(tools),
         )
 
-        processor = await processor_agent.attach_llm(get_preferred_llm_class())
+        llm_class = get_preferred_llm_class(credentials=credentials)
+        llm_kwargs = {}
+        if llm_class.__name__ == "GeminiAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("gemini_api_key")
+        elif llm_class.__name__ == "AnthropicAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("anthropic_api_key")
+        elif llm_class.__name__ == "OpenAIAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("openai_api_key")
+            llm_kwargs["base_url"] = credentials.get("openai_base_url")
+        processor = await processor_agent.attach_llm(llm_class(**llm_kwargs))
 
         # Set higher token output for resource processing
         processor_params = RequestParams(
@@ -332,7 +352,7 @@ async def run_resource_processor(analysis_result: str, logger) -> str:
 
 
 async def run_code_analyzer(
-    paper_dir: str, logger, use_segmentation: bool = True
+    paper_dir: str, logger, use_segmentation: bool = True, credentials: Dict[str, Any] = None
 ) -> str:
     """
     Run the adaptive code analysis workflow using multiple agents for comprehensive code planning.
@@ -346,6 +366,7 @@ async def run_code_analyzer(
         paper_dir: Directory path containing the research paper and related resources
         logger: Logger instance for logging information
         use_segmentation: Whether to use document segmentation capabilities
+        credentials: API keys and base URL
 
     Returns:
         str: Comprehensive analysis result from the coordinated agents
@@ -379,7 +400,18 @@ async def run_code_analyzer(
     code_aggregator_agent = ParallelLLM(
         fan_in_agent=code_planner_agent,
         fan_out_agents=[concept_analysis_agent, algorithm_analysis_agent],
-        llm_factory=get_preferred_llm_class(),
+        llm_factory=lambda: get_preferred_llm_class(credentials=credentials)(
+            **{
+                "api_key": credentials.get("gemini_api_key")
+                if get_preferred_llm_class(credentials=credentials).__name__ == "GeminiAugmentedLLM"
+                else credentials.get("anthropic_api_key")
+                if get_preferred_llm_class(credentials=credentials).__name__ == "AnthropicAugmentedLLM"
+                else credentials.get("openai_api_key"),
+                "base_url": credentials.get("openai_base_url")
+                if get_preferred_llm_class(credentials=credentials).__name__ == "OpenAIAugmentedLLM"
+                else None,
+            }
+        ),
     )
 
     # Set appropriate token output limit for Claude models (max 8192)
@@ -406,7 +438,7 @@ The goal is to create a reproduction plan detailed enough for independent implem
     return result
 
 
-async def github_repo_download(search_result: str, paper_dir: str, logger) -> str:
+async def github_repo_download(search_result: str, paper_dir: str, logger, credentials: Dict[str, Any] = None) -> str:
     """
     Download GitHub repositories based on search results.
 
@@ -414,6 +446,7 @@ async def github_repo_download(search_result: str, paper_dir: str, logger) -> st
         search_result: Result from GitHub repository search
         paper_dir: Directory where the paper and its code will be stored
         logger: Logger instance for logging information
+        credentials: API keys and base URL
 
     Returns:
         str: Download result
@@ -428,7 +461,16 @@ async def github_repo_download(search_result: str, paper_dir: str, logger) -> st
 
     async with github_download_agent:
         print("GitHub downloader: Downloading repositories...")
-        downloader = await github_download_agent.attach_llm(get_preferred_llm_class())
+        llm_class = get_preferred_llm_class(credentials=credentials)
+        llm_kwargs = {}
+        if llm_class.__name__ == "GeminiAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("gemini_api_key")
+        elif llm_class.__name__ == "AnthropicAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("anthropic_api_key")
+        elif llm_class.__name__ == "OpenAIAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("openai_api_key")
+            llm_kwargs["base_url"] = credentials.get("openai_base_url")
+        downloader = await github_download_agent.attach_llm(llm_class(**llm_kwargs))
 
         # Set higher token output for GitHub download
         github_params = RequestParams(
@@ -441,13 +483,14 @@ async def github_repo_download(search_result: str, paper_dir: str, logger) -> st
         )
 
 
-async def paper_reference_analyzer(paper_dir: str, logger) -> str:
+async def paper_reference_analyzer(paper_dir: str, logger, credentials: Dict[str, Any] = None) -> str:
     """
     Run the paper reference analysis and GitHub repository workflow.
 
     Args:
         analysis_result: Result from the paper analyzer
         logger: Logger instance for logging information
+        credentials: API keys and base URL
 
     Returns:
         str: Reference analysis result
@@ -472,7 +515,16 @@ Goal: Find the most valuable GitHub repositories from the paper's reference list
 
     async with reference_analysis_agent:
         print("Reference analyzer: Connected to server, analyzing references...")
-        analyzer = await reference_analysis_agent.attach_llm(get_preferred_llm_class())
+        llm_class = get_preferred_llm_class(credentials=credentials)
+        llm_kwargs = {}
+        if llm_class.__name__ == "GeminiAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("gemini_api_key")
+        elif llm_class.__name__ == "AnthropicAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("anthropic_api_key")
+        elif llm_class.__name__ == "OpenAIAugmentedLLM":
+            llm_kwargs["api_key"] = credentials.get("openai_api_key")
+            llm_kwargs["base_url"] = credentials.get("openai_base_url")
+        analyzer = await reference_analysis_agent.attach_llm(llm_class(**llm_kwargs))
 
         reference_result = await analyzer.generate_str(message=message)
         return reference_result
@@ -997,6 +1049,7 @@ async def synthesize_code_implementation_agent(
     logger,
     progress_callback: Optional[Callable] = None,
     enable_indexing: bool = True,
+    credentials: Dict[str, Any] = None,
 ) -> Dict:
     """
     Synthesize intelligent code implementation with automated development.
@@ -1027,10 +1080,10 @@ async def synthesize_code_implementation_agent(
             print(
                 "🔍 Using enhanced code implementation workflow with reference indexing..."
             )
-            code_workflow = CodeImplementationWorkflowWithIndex()
+            code_workflow = CodeImplementationWorkflowWithIndex(credentials=credentials)
         else:
             print("⚡ Using standard code implementation workflow (fast mode)...")
-            code_workflow = CodeImplementationWorkflow()
+            code_workflow = CodeImplementationWorkflow(credentials=credentials)
 
         # Check if initial plan file exists
         if os.path.exists(dir_info["initial_plan_path"]):
@@ -1077,7 +1130,7 @@ async def synthesize_code_implementation_agent(
         return {"status": "error", "message": str(e)}
 
 
-async def run_chat_planning_agent(user_input: str, logger) -> str:
+async def run_chat_planning_agent(user_input: str, logger, credentials: Dict[str, Any] = None) -> str:
     """
     Run the chat-based planning agent for user-provided coding requirements.
 
@@ -1088,6 +1141,7 @@ async def run_chat_planning_agent(user_input: str, logger) -> str:
     Args:
         user_input: User's coding requirements and description
         logger: Logger instance for logging information
+        credentials: API keys and base URL
 
     Returns:
         str: Comprehensive implementation plan in YAML format
@@ -1121,9 +1175,16 @@ async def run_chat_planning_agent(user_input: str, logger) -> str:
                 print(f"Failed to list tools: {e}")
 
             try:
-                planner = await chat_planning_agent.attach_llm(
-                    get_preferred_llm_class()
-                )
+                llm_class = get_preferred_llm_class(credentials=credentials)
+                llm_kwargs = {}
+                if llm_class.__name__ == "GeminiAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("gemini_api_key")
+                elif llm_class.__name__ == "AnthropicAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("anthropic_api_key")
+                elif llm_class.__name__ == "OpenAIAugmentedLLM":
+                    llm_kwargs["api_key"] = credentials.get("openai_api_key")
+                    llm_kwargs["base_url"] = credentials.get("openai_base_url")
+                planner = await chat_planning_agent.attach_llm(llm_class(**llm_kwargs))
                 print("✅ LLM attached successfully")
             except Exception as e:
                 print(f"❌ Failed to attach LLM: {e}")
@@ -1191,6 +1252,7 @@ async def execute_multi_agent_research_pipeline(
     logger,
     progress_callback: Optional[Callable] = None,
     enable_indexing: bool = True,
+    credentials: Dict[str, Any] = None,
 ) -> str:
     """
     Execute the complete intelligent multi-agent research orchestration pipeline.
@@ -1409,6 +1471,7 @@ async def execute_chat_based_planning_pipeline(
     logger,
     progress_callback: Optional[Callable] = None,
     enable_indexing: bool = True,
+    credentials: Dict[str, Any] = None,
 ) -> str:
     """
     Execute the chat-based planning and implementation pipeline.

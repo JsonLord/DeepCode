@@ -10,81 +10,72 @@ import yaml
 from typing import Any, Type, Dict, Tuple
 
 # Import LLM classes
-from mcp_agent.workflows.llm.augmented_llm_anthropic import AnthropicAugmentedLLM
-from mcp_agent.workflows.llm.augmented_llm_openai import OpenAIAugmentedLLM
+from workflows.llm.augmented_llm_anthropic import AnthropicAugmentedLLM
+from workflows.llm.augmented_llm_openai import OpenAIAugmentedLLM
+from workflows.llm.augmented_llm_gemini import GeminiAugmentedLLM
 
 
-def get_preferred_llm_class(config_path: str = "mcp_agent.secrets.yaml") -> Type[Any]:
+def get_preferred_llm_class(credentials: Dict[str, Any] = None) -> Type[Any]:
     """
-    Automatically select the LLM class based on API key availability in configuration.
-
-    Reads from YAML config file and returns AnthropicAugmentedLLM if anthropic.api_key
-    is available, otherwise returns OpenAIAugmentedLLM.
-
-    Args:
-        config_path: Path to the YAML configuration file
-
-    Returns:
-        class: The preferred LLM class
+    Automatically select the LLM class based on API key availability.
+    Priority: Gemini > Anthropic > OpenAI.
     """
-    try:
-        # Try to read the configuration file
-        if os.path.exists(config_path):
-            with open(config_path, "r", encoding="utf-8") as f:
-                config = yaml.safe_load(f)
-
-            # Check for anthropic API key in config
-            anthropic_config = config.get("anthropic", {})
-            anthropic_key = anthropic_config.get("api_key", "")
-
-            if anthropic_key and anthropic_key.strip() and not anthropic_key == "":
-                # print("🤖 Using AnthropicAugmentedLLM (Anthropic API key found in config)")
-                return AnthropicAugmentedLLM
-            else:
-                # print("🤖 Using OpenAIAugmentedLLM (Anthropic API key not configured)")
-                return OpenAIAugmentedLLM
-        else:
-            print(f"🤖 Config file {config_path} not found, using OpenAIAugmentedLLM")
+    if credentials:
+        if credentials.get("gemini_api_key"):
+            return GeminiAugmentedLLM
+        if credentials.get("anthropic_api_key"):
+            return AnthropicAugmentedLLM
+        if credentials.get("openai_api_key"):
             return OpenAIAugmentedLLM
 
+    # Fallback to reading from config file if no credentials are provided
+    try:
+        if os.path.exists("mcp_agent.secrets.yaml"):
+            with open("mcp_agent.secrets.yaml", "r", encoding="utf-8") as f:
+                config = yaml.safe_load(f)
+
+            if config.get("gemini", {}).get("api_key"):
+                return GeminiAugmentedLLM
+            if config.get("anthropic", {}).get("api_key"):
+                return AnthropicAugmentedLLM
     except Exception as e:
-        print(f"🤖 Error reading config file {config_path}: {e}")
-        print("🤖 Falling back to OpenAIAugmentedLLM")
-        return OpenAIAugmentedLLM
+        print(f"🤖 Error reading config file: {e}")
+
+    return OpenAIAugmentedLLM
 
 
 def get_default_models(config_path: str = "mcp_agent.config.yaml"):
     """
     Get default models from configuration file.
-
-    Args:
-        config_path: Path to the configuration file
-
-    Returns:
-        dict: Dictionary with 'anthropic' and 'openai' default models
     """
     try:
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as f:
                 config = yaml.safe_load(f)
 
-            # Handle null values in config sections
             anthropic_config = config.get("anthropic") or {}
             openai_config = config.get("openai") or {}
+            gemini_config = config.get("gemini") or {}
 
-            anthropic_model = anthropic_config.get(
-                "default_model", "claude-sonnet-4-20250514"
-            )
-            openai_model = openai_config.get("default_model", "o3-mini")
-
-            return {"anthropic": anthropic_model, "openai": openai_model}
+            return {
+                "anthropic": anthropic_config.get("default_model", "claude-3-5-sonnet-20240620"),
+                "openai": openai_config.get("default_model", "gpt-4o-mini"),
+                "gemini": gemini_config.get("default_model", "gemini-1.5-flash")
+            }
         else:
-            print(f"Config file {config_path} not found, using default models")
-            return {"anthropic": "claude-sonnet-4-20250514", "openai": "o3-mini"}
+            return {
+                "anthropic": "claude-3-5-sonnet-20240620",
+                "openai": "gpt-4o-mini",
+                "gemini": "gemini-1.5-flash"
+            }
 
     except Exception as e:
         print(f"❌Error reading config file {config_path}: {e}")
-        return {"anthropic": "claude-sonnet-4-20250514", "openai": "o3-mini"}
+        return {
+            "anthropic": "claude-3-5-sonnet-20240620",
+            "openai": "gpt-4o-mini",
+            "gemini": "gemini-1.5-flash"
+        }
 
 
 def get_document_segmentation_config(

@@ -463,8 +463,9 @@ curl -O https://raw.githubusercontent.com/HKUDS/DeepCode/main/mcp_agent.secrets.
 
 # 🔑 Configure API keys (required)
 # Edit mcp_agent.secrets.yaml with your API keys and base_url:
-# - openai: api_key, base_url (for OpenAI/custom endpoints)
+# - gemini: api_key (for Google Gemini models)
 # - anthropic: api_key (for Claude models)
+# - openai: api_key, base_url (for OpenAI models or compatible endpoints like Ollama)
 
 # 🔑 Configure search API keys for web search (optional)
 # Edit mcp_agent.config.yaml to set your API keys:

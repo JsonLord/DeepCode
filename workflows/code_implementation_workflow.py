@@ -49,10 +49,10 @@ class CodeImplementationWorkflow:
 
     # ==================== 1. Class Initialization and Configuration (Infrastructure Layer) ====================
 
-    def __init__(self, config_path: str = "mcp_agent.secrets.yaml"):
+    def __init__(self, config_path: str = "mcp_agent.secrets.yaml", credentials: Dict[str, Any] = None):
         """Initialize workflow with configuration"""
         self.config_path = config_path
-        self.api_config = self._load_api_config()
+        self.api_config = self._load_api_config(credentials)
         self.default_models = get_default_models("mcp_agent.config.yaml")
         self.logger = self._create_logger()
         self.mcp_agent = None
@@ -60,8 +60,17 @@ class CodeImplementationWorkflow:
             True  # Default value, will be overridden by run_workflow parameter
         )
 
-    def _load_api_config(self) -> Dict[str, Any]:
-        """Load API configuration from YAML file"""
+    def _load_api_config(self, credentials: Dict[str, Any] = None) -> Dict[str, Any]:
+        """Load API configuration from credentials or YAML file"""
+        if credentials:
+            return {
+                "gemini": {"api_key": credentials.get("gemini_api_key")},
+                "anthropic": {"api_key": credentials.get("anthropic_api_key")},
+                "openai": {
+                    "api_key": credentials.get("openai_api_key"),
+                    "base_url": credentials.get("openai_base_url"),
+                },
+            }
         try:
             with open(self.config_path, "r", encoding="utf-8") as f:
                 return yaml.safe_load(f)

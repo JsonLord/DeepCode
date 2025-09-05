@@ -538,6 +538,30 @@ def sidebar_control_panel() -> Dict[str, Any]:
         else:
             st.info("⚪ Engine Ready")
 
+        # LLM Provider Configuration
+        st.markdown("### 🔑 LLM API Configuration")
+
+        with st.expander("Configure API Keys", expanded=False):
+            st.session_state.gemini_api_key = st.text_input(
+                "Gemini API Key",
+                type="password",
+                value=st.session_state.get("gemini_api_key", "")
+            )
+            st.session_state.anthropic_api_key = st.text_input(
+                "Anthropic API Key",
+                type="password",
+                value=st.session_state.get("anthropic_api_key", "")
+            )
+            st.session_state.openai_api_key = st.text_input(
+                "OpenAI API Key",
+                type="password",
+                value=st.session_state.get("openai_api_key", "")
+            )
+            st.session_state.openai_base_url = st.text_input(
+                "OpenAI-Compatible Base URL (e.g., Ollama)",
+                value=st.session_state.get("openai_base_url", "")
+            )
+
         # Workflow configuration options
         st.markdown("### ⚙️ Workflow Settings")
 
@@ -575,7 +599,11 @@ def sidebar_control_panel() -> Dict[str, Any]:
             "processing": st.session_state.processing,
             "history_count": history_info["count"],
             "has_history": history_info["has_history"],
-            "enable_indexing": enable_indexing,  # Add indexing toggle state
+            "enable_indexing": enable_indexing,
+            "gemini_api_key": st.session_state.gemini_api_key,
+            "anthropic_api_key": st.session_state.anthropic_api_key,
+            "openai_api_key": st.session_state.openai_api_key,
+            "openai_base_url": st.session_state.openai_base_url,
         }
 
 

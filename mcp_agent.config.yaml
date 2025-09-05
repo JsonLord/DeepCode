@@ -94,9 +94,12 @@ mcp:
       description: "Document segmentation server - Provides intelligent document analysis and segmented reading to optimize token usage"
 
 openai:
-  # Secrets (API keys, etc.) are stored in an mcp_agent.secrets.yaml file which can be gitignored
-  #  default_model: "o3-mini"
-  default_model: "anthropic/claude-3.5-sonnet"
-
+  # For OpenAI-compatible endpoints like Ollama, set the base_url in mcp_agent.secrets.yaml
+  # and specify the model name below (e.g., "ollama/llama3").
+  default_model: "gpt-4o-mini"
 
 anthropic:
+  default_model: "claude-3-5-sonnet-20240620"
+
+gemini:
+  default_model: "gemini-1.5-flash"

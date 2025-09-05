@@ -1,7 +1,7 @@
 import os
 import yaml
 from openai import AsyncOpenAI
-from mcp_agent.workflows.llm.augmented_llm_base import AugmentedLLM
+from mcp_agent.workflows.llm.base import AugmentedLLM
 
 class OpenAIAugmentedLLM(AugmentedLLM):
     """An AugmentedLLM implementation for OpenAI's models and compatible endpoints."""

@@ -1,7 +1,7 @@
 import os
 import yaml
 import google.generativeai as genai
-from mcp_agent.workflows.llm.augmented_llm_base import AugmentedLLM
+from mcp_agent.workflows.llm.base import AugmentedLLM
 
 class GeminiAugmentedLLM(AugmentedLLM):
     """An AugmentedLLM implementation for Google's Gemini models."""

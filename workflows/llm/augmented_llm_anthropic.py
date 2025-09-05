@@ -1,7 +1,7 @@
 import os
 import yaml
 from anthropic import AsyncAnthropic
-from mcp_agent.workflows.llm.augmented_llm_base import AugmentedLLM
+from mcp_agent.workflows.llm.base import AugmentedLLM
 
 class AnthropicAugmentedLLM(AugmentedLLM):
     """An AugmentedLLM implementation for Anthropic's Claude models."""
